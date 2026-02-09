@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DraCar - Expérience Tesla pour Tous</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0a1145; /* Bleu Nuit DraCar */
+            --accent: #2962ff;  /* Bleu Tech */
+            --bg: #f5f7fa;
+            --white: #ffffff;
+            --success: #2e7d32;
+            --ai-glow: #7c4dff;
+        }
+
+        body { font-family: 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; background-color: var(--bg); color: #333; overflow: hidden; }
+        
+        /* Logo Header Style (CSS Only) */
+        .header-logo {
+            position: absolute;
+            top: 30px;
+            left: 40px;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header-logo i { color: var(--accent); }
+
+        #presentation { width: 100vw; height: 100vh; position: relative; }
+
+        .slide {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            padding: 60px 80px; box-sizing: border-box;
+            background: var(--white);
+            opacity: 0; visibility: hidden;
+            transition: opacity 0.5s, visibility 0.5s;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+        }
+        .slide.active { opacity: 1; visibility: visible; z-index: 10; }
+
+        h1 { font-size: 3.5rem; color: var(--primary); margin-bottom: 0.5rem; text-align: center; }
+        h2 { font-size: 2.5rem; color: var(--primary); border-bottom: 3px solid var(--accent); padding-bottom: 10px; margin-bottom: 40px; width: 100%; }
+        
+        /* Layouts */
+        .content-split { display: flex; width: 100%; height: 70%; gap: 50px; align-items: center; }
+        .col { flex: 1; }
+        .card { background: white; border-radius: 15px; padding: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; border-top: 5px solid var(--accent); }
+        
+        /* Pricing Grid */
+        .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; width: 100%; margin-top: 20px; }
+        .pricing-card { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); text-align: center; border: 1px solid #eee; position: relative; display: flex; flex-direction: column; justify-content: space-between; }
+        .pricing-amount { font-size: 2.5rem; color: var(--accent); font-weight: 800; margin: 20px 0; }
+        
+        /* AI Feature Styles */
+        .ai-panel {
+            background: linear-gradient(145deg, #f3e5f5, #fff);
+            border: 2px solid var(--ai-glow);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 0 15px rgba(124, 77, 255, 0.2);
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .ai-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+        .ai-btn {
+            background: var(--ai-glow);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s;
+            width: 100%;
+        }
+        .ai-btn:hover { background: #651fff; transform: scale(1.05); }
+        .ai-result {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(255,255,255,0.9);
+            border-radius: 8px;
+            border-left: 4px solid var(--ai-glow);
+            font-size: 0.95rem;
+            display: none;
+            white-space: pre-wrap;
+            text-align: left;
+        }
+        .loader {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--ai-glow);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* ROI Grid (Slide 4) */
+        .roi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            width: 100%;
+        }
+        .roi-card {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .roi-price { font-size: 2.2rem; font-weight: 800; color: var(--primary); margin: 15px 0; }
+
+        /* FAQ Grid */
+        .faq-grid { display: grid; grid-template-columns: 1fr; gap: 20px; width: 100%; text-align: left; }
+        .faq-item { background: white; padding: 25px; border-radius: 10px; border-left: 5px solid var(--accent); box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .faq-q { font-weight: bold; font-size: 1.2rem; color: var(--primary); margin-bottom: 10px; display: block; }
+        .faq-a { color: #555; line-height: 1.6; font-size: 1rem; }
+
+        /* Process Steps */
+        .process-step {
+            display: flex;
+            align-items: center;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .step-num {
+            background: var(--primary);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-right: 20px;
+            flex-shrink: 0;
+        }
+
+        /* Controls */
+        .controls { position: fixed; bottom: 30px; right: 30px; z-index: 100; display: flex; gap: 15px; }
+        button.nav-btn { background: var(--primary); color: white; border: none; padding: 15px 25px; border-radius: 50%; cursor: pointer; box-shadow: 0 5px 15px rgba(0,0,0,0.3); font-size: 1.2rem; transition: transform 0.2s; }
+        button.nav-btn:hover { transform: scale(1.1); background: var(--accent); color: var(--primary); }
+
+        /* --- RESPONSIVE MOBILE --- */
+        @media (max-width: 768px) {
+            body { overflow: auto; } /* Allow scrolling on mobile */
+            #presentation { height: 100%; }
+            .header-logo { top: 20px; left: 20px; font-size: 1.2rem; }
+            
+            .slide { 
+                padding: 80px 20px 100px 20px; /* Padding for logo and controls */
+                height: auto; 
+                min-height: 100vh; /* Ensure full height */
+                justify-content: flex-start; /* Content starts at top */
+                overflow-y: auto; /* Scrollable content */
+            }
+
+            h1 { font-size: 2.5rem; }
+            h2 { font-size: 1.8rem; margin-bottom: 30px; }
+            
+            .content-split { flex-direction: column; height: auto; gap: 30px; }
+            .col { width: 100%; flex: none; }
+            
+            .pricing-grid { grid-template-columns: 1fr; gap: 20px; }
+            .roi-grid { grid-template-columns: 1fr; gap: 20px; }
+            
+            .card { padding: 20px; }
+            
+            .ai-panel { padding: 20px; margin-bottom: 20px; }
+            .ai-input { font-size: 1rem; }
+            
+            .controls { bottom: 10px; right: 10px; gap: 10px; }
+            button.nav-btn { padding: 12px 18px; font-size: 1rem; }
+            
+            /* Visual Tweaks */
+            i.fas.fa-car-battery { font-size: 6rem !important; }
+            i.fas.fa-mobile-alt { font-size: 8rem !important; }
+        }
+    </style>
+</head>
+<body>
+    <!-- LOGO CSS (Pas d'image) -->
+    <div class="header-logo">
+        <i class="fas fa-car-battery" style="font-size: 2rem;"></i> DraCar
+    </div>
+
+    <div id="presentation">
+        
+        <!-- SLIDE 1: Title -->
+        <div class="slide active" id="slide-1">
+            <div style="text-align: center;">
+                <i class="fas fa-car-battery" style="font-size: 8rem; color: var(--primary); margin-bottom: 30px;"></i>
+                <h1>OFFREZ L'EXPÉRIENCE "TESLA"</h1>
+                <h2 style="border:none; text-align: center; color: #555;">À VOTRE FLOTTE ACTUELLE</h2>
+                <div style="margin-top: 40px; background: #e3f2fd; padding: 15px 40px; border-radius: 50px; display: inline-block;">
+                    <p style="margin:0; color: var(--primary); font-weight: bold;">Digitalisez vos véhicules (même anciens) & connectez votre garage.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 2: Le Constat -->
+        <div class="slide" id="slide-2">
+            <h2>Le Paradoxe de la PME Moderne</h2>
+            <div class="content-split">
+                <div class="col">
+                    <p>Nous gérons tout depuis notre smartphone...</p>
+                    <p style="font-size: 1.5rem; font-weight: bold; color: var(--primary);">Sauf nos véhicules professionnels.</p>
+                    <ul style="list-style: none; padding: 0; margin-top: 30px; font-size: 1.2rem; line-height: 2;">
+                        <li><i class="fas fa-times-circle" style="color: #c62828;"></i> Pannes découvertes <strong>trop tard</strong>.</li>
+                        <li><i class="fas fa-times-circle" style="color: #c62828;"></i> Rendez-vous garage pris dans l'urgence.</li>
+                        <li><i class="fas fa-times-circle" style="color: #c62828;"></i> Aucune visibilité réelle sur l'état du parc.</li>
+                    </ul>
+                </div>
+                <div class="col text-center">
+                    <i class="fas fa-mobile-alt" style="font-size: 10rem; color: #cfd8dc;"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 3: La Solution (AI OFF) -->
+        <div class="slide" id="slide-3">
+            <h2>La Transformation DraCar</h2>
+            <div class="content-split">
+                <div class="col">
+                    <div style="display: flex; align-items: center; justify-content: space-around; width: 100%; margin-bottom: 30px;">
+                        <div class="card" style="padding:15px; width:100px;">
+                            <i class="fas fa-truck-pickup" style="font-size: 2rem; color: #777;"></i><p style="font-size:0.9rem">Véhicule</p>
+                        </div>
+                        <div style="font-size: 1.5rem; color: var(--accent);">+</div>
+                        <div class="card" style="padding:15px; width:100px;">
+                            <i class="fas fa-microchip" style="font-size: 2rem; color: var(--primary);"></i><p style="font-size:0.9rem">Boîtier</p>
+                        </div>
+                        <div style="font-size: 1.5rem; color: var(--accent);">=</div>
+                        <div class="card" style="border-top-color: var(--success); background: #e8f5e9; padding:15px; width:100px;">
+                            <i class="fas fa-wifi" style="font-size: 2rem; color: var(--success);"></i><p style="font-size:0.9rem"><strong>Connecté</strong></p>
+                        </div>
+                    </div>
+                    <ul style="line-height: 2; font-size: 1.1rem;">
+                        <li><strong>1. Prédiction :</strong> Le véhicule "parle" avant de tomber en panne.</li>
+                        <li><strong>2. Action :</strong> Votre garagiste reçoit l'info et la pièce à commander.</li>
+                    </ul>
+                </div>
+                <div class="col">
+                    <!-- AI DEMO Offline -->
+                    <div class="ai-panel">
+                        <h4 style="margin-top:0; color: var(--ai-glow);"><i class="fas fa-magic"></i> Testez le "Cerveau" DraCar</h4>
+                        <p style="font-size: 0.9rem;">Simulez une panne floue :</p>
+                        <input type="text" id="symptomInput" class="ai-input" placeholder="Ex: Claquement moteur, Fumée blanche...">
+                        <button class="ai-btn" onclick="runDiagnostic()">
+                            <span id="diagBtnText">Analyser</span>
+                            <div id="diagLoader" class="loader"></div>
+                        </button>
+                        <div id="diagResult" class="ai-result"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 4: ROI Scenarios -->
+        <div class="slide" id="slide-4">
+            <h2>Votre Potentiel de Gain Annuel</h2>
+            <div class="roi-grid">
+                <!-- Card 1 -->
+                <div class="roi-card">
+                    <i class="fas fa-store" style="font-size: 2rem; color: #999;"></i>
+                    <h3>Petite Structure</h3>
+                    <p style="font-size: 0.9rem; color: #666;">3 à 5 Véhicules</p>
+                    <div class="roi-price">~4'500 CHF</div>
+                    <p style="font-size: 0.9rem;"><strong>Gain Principal :</strong><br>Temps du patron libéré & fin du stress.</p>
+                </div>
+                <!-- Card 2 -->
+                <div class="roi-card" style="border: 2px solid var(--accent); transform: scale(1.05); z-index:2; box-shadow: 0 10px 30px rgba(41, 98, 255, 0.15);">
+                    <div style="background: var(--accent); color: white; padding: 5px; border-radius: 5px; font-size: 0.8rem; margin-bottom: 10px;">POPULAIRE</div>
+                    <i class="fas fa-tools" style="font-size: 2rem; color: var(--accent);"></i>
+                    <h3>Artisans / PME</h3>
+                    <p style="font-size: 0.9rem; color: #666;">8 à 10 Véhicules</p>
+                    <div class="roi-price" style="color: var(--accent);">~11'000 CHF</div>
+                    <p style="font-size: 0.9rem;"><strong>Gain Principal :</strong><br>Maintenance groupée & carburant (-10%).</p>
+                </div>
+                <!-- Card 3 -->
+                <div class="roi-card">
+                    <i class="fas fa-city" style="font-size: 2rem; color: var(--primary);"></i>
+                    <h3>Flotte Structurée</h3>
+                    <p style="font-size: 0.9rem; color: #666;">20 à 25 Véhicules</p>
+                    <div class="roi-price">~28'000 CHF</div>
+                    <p style="font-size: 0.9rem;"><strong>Gain Principal :</strong><br>Réduction massive des immobilisations (-40%).</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 5: Garage Connection (AI OFF) -->
+        <div class="slide" id="slide-5">
+            <h2>Et mon Garage habituel ?</h2>
+            <div class="content-split">
+                <div class="col">
+                    <div class="card" style="text-align: left; padding: 30px;">
+                        <h3 style="color: var(--primary); margin-top: 0;"><i class="fas fa-handshake"></i> On ne change rien !</h3>
+                        <p style="font-size: 1rem;">Vous gardez votre partenaire de confiance.</p>
+                        <ul style="line-height: 1.8; font-size: 0.9rem;">
+                            <li><i class="fas fa-check" style="color: var(--success);"></i> Nous contactons votre garage.</li>
+                            <li><i class="fas fa-check" style="color: var(--success);"></i> Nous lui donnons accès aux alertes.</li>
+                            <li><i class="fas fa-check" style="color: var(--success);"></i> Il reçoit les pré-commandes.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col">
+                     <!-- AI EMAIL GENERATOR Offline -->
+                     <div class="ai-panel">
+                        <h4 style="margin-top:0; color: var(--ai-glow);"><i class="fas fa-envelope-open-text"></i> Invitez votre Garage</h4>
+                        <p style="font-size: 0.9rem; margin-bottom: 10px;">Laissez l'IA rédiger l'invitation pour votre garagiste.</p>
+                        <input type="text" id="garageNameInput" class="ai-input" placeholder="Nom du Garage (ex: Garage du Centre)">
+                        <button class="ai-btn" onclick="generateGarageEmail()">
+                            <span id="emailBtnText">Rédiger l'Email</span>
+                            <div id="emailLoader" class="loader"></div>
+                        </button>
+                        <div id="emailResult" class="ai-result"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 6: Pricing / Investment -->
+        <div class="slide" id="slide-6">
+            <h2>Un Investissement Clair & Modulable</h2>
+            <div class="pricing-grid">
+                <div class="pricing-card">
+                    <div>
+                        <div style="font-size: 1.2rem; font-weight: bold; color: var(--primary);"><i class="fas fa-box"></i> Matériel</div>
+                        <div style="font-size:0.9rem; color:#777;">Achat Unique</div>
+                    </div>
+                    <div class="pricing-amount">100-200<span style="font-size:1rem;">CHF</span></div>
+                    <div>par véhicule</div>
+                </div>
+                <div class="pricing-card" style="border: 2px solid var(--primary); transform: scale(1.05); z-index:2;">
+                    <div style="background: var(--primary); color: white; padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; position: absolute; top: -15px; left: 50%; transform: translateX(-50%);">RECOMMANDÉ</div>
+                    <div>
+                        <div style="font-size: 1.2rem; font-weight: bold; color: var(--primary);"><i class="fas fa-sync"></i> Abonnement</div>
+                        <div style="font-size:0.9rem; color:#777;">Licence Mensuelle</div>
+                    </div>
+                    <div class="pricing-amount">20-30<span style="font-size:1rem;">CHF</span></div>
+                    <div>/mois /véhicule</div>
+                </div>
+                <div class="pricing-card">
+                    <div>
+                        <div style="font-size: 1.2rem; font-weight: bold; color: var(--primary);"><i class="fas fa-tools"></i> Intégration</div>
+                        <div style="font-size:0.9rem; color:#777;">Sur-Mesure</div>
+                    </div>
+                    <div class="pricing-amount" style="font-size: 1.8rem; margin: 30px 0;">Sur Devis</div>
+                    <div>~10 jours expert</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 7: FAQ (NEW) -->
+        <div class="slide" id="slide-7">
+            <h2>FAQ & Législation</h2>
+            <div class="content-split">
+                <div class="col">
+                    <div class="faq-grid">
+                        <div class="faq-item">
+                            <span class="faq-q"><i class="fas fa-user-shield"></i> Le tracking des employés est-il légal ?</span>
+                            <span class="faq-a">Oui, en respectant la LPD. Le but doit être la sécurité ou la logistique, pas la surveillance comportementale. Nos boîtiers ont un "Mode Vie Privée" pour masquer les trajets hors horaires de travail.</span>
+                        </div>
+                        <div class="faq-item">
+                            <span class="faq-q"><i class="fas fa-truck-loading"></i> Compatibilité véhicules ?</span>
+                            <span class="faq-a">99% du parc compatible (Port OBDII standard après 2004). Adaptateurs disponibles pour camions spécifiques.</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="faq-grid">
+                        <div class="faq-item">
+                            <span class="faq-q"><i class="fas fa-wrench"></i> L'installation bloque-t-elle le véhicule ?</span>
+                            <span class="faq-a">Non. Installation "Plug & Play" en 5 minutes. Aucune immobilisation nécessaire.</span>
+                        </div>
+                        <div class="faq-item">
+                            <span class="faq-q"><i class="fas fa-lock"></i> Mes données sont-elles en sécurité ?</span>
+                            <span class="faq-a">Hébergement 100% sécurisé en Suisse/Europe. Vos données d'activité vous appartiennent.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 8: CTA -->
+        <div class="slide" id="slide-8">
+            <div style="text-align: center;">
+                <i class="fas fa-rocket big-icon" style="color: var(--primary);"></i>
+                <h1>Passez en Mode Proactif</h1>
+                <p style="font-size: 1.5rem; max-width: 600px; margin: 20px auto;">Ne subissez plus vos véhicules. Pilotez-les.</p>
+                
+                <div style="margin-top: 50px;">
+                    <button onclick="window.open('https://wa.me/41792291547?text=Bonjour,%20je%20souhaite%20lancer%20un%20audit%20gratuit%20pour%20ma%20flotte%20(DraCar).', '_blank')" style="background: var(--accent); color: white; border: none; padding: 20px 50px; font-size: 1.5rem; border-radius: 50px; cursor: pointer; box-shadow: 0 10px 20px rgba(41, 98, 255, 0.3); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        Lancer l'Audit Gratuit <i class="fab fa-whatsapp" style="margin-left:10px;"></i>
+                    </button>
+                    <p style="margin-top: 20px; font-size: 1rem; color: #999;">Installation en moins de 20 minutes par véhicule.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <button class="nav-btn" onclick="prevSlide()"><i class="fas fa-chevron-left"></i></button>
+        <button class="nav-btn" onclick="nextSlide()"><i class="fas fa-chevron-right"></i></button>
+    </div>
+
+    <script>
+        // --- SLIDESHOW LOGIC ---
+        let currentSlide = 1;
+        const totalSlides = 8;
+
+        function showSlide(n) {
+            document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+            document.getElementById(`slide-${n}`).classList.add('active');
+            currentSlide = n;
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides) showSlide(currentSlide + 1);
+        }
+
+        function prevSlide() {
+            if (currentSlide > 1) showSlide(currentSlide - 1);
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === "ArrowRight") nextSlide();
+            if (e.key === "ArrowLeft") prevSlide();
+        });
+
+        // --- OFFLINE SIMULATION LOGIC ---
+        // Remplace l'appel API pour fonctionnement autonome sur WhatsApp/Mobile
+
+        function runDiagnostic() {
+            const input = document.getElementById('symptomInput').value.toLowerCase();
+            const resDiv = document.getElementById('diagResult');
+            const loader = document.getElementById('diagLoader');
+            const btnText = document.getElementById('diagBtnText');
+
+            if(!input) return;
+
+            // UI
+            resDiv.style.display = 'none'; loader.style.display = 'block'; btnText.style.display = 'none';
+
+            setTimeout(() => {
+                let diag = "";
+                // Logique simplifiée de diagnostic
+                if (input.includes("fumée") || input.includes("blanche") || input.includes("noir")) {
+                    diag = "<strong>🔧 Diagnostic :</strong> Problème Combustion / Injecteur.<br><strong>📦 Pièce :</strong> Injecteur ou Joint de Culasse.<br><strong>🚨 Gravité :</strong> Haute (Arrêt Recommandé).";
+                } else if (input.includes("bruit") || input.includes("claquement") || input.includes("sifflement")) {
+                    diag = "<strong>🔧 Diagnostic :</strong> Problème Mécanique (Turbo ou Courroie).<br><strong>📦 Pièce :</strong> Kit Distribution ou Turbo.<br><strong>🚨 Gravité :</strong> Moyenne (Garage sous 48h).";
+                } else if (input.includes("frein") || input.includes("grincement")) {
+                    diag = "<strong>🔧 Diagnostic :</strong> Usure Système de Freinage.<br><strong>📦 Pièce :</strong> Disques et Plaquettes.<br><strong>🚨 Gravité :</strong> Moyenne.";
+                } else {
+                    diag = "<strong>🔧 Diagnostic :</strong> Anomalie Capteur Détectée.<br><strong>📦 Pièce :</strong> Diagnostic Valise nécessaire.<br><strong>🚨 Gravité :</strong> À surveiller.";
+                }
+
+                loader.style.display = 'none'; btnText.style.display = 'flex'; resDiv.innerHTML = diag; resDiv.style.display = 'block';
+            }, 1500); // 1.5s delay
+        }
+
+        function generateGarageEmail() {
+            const garageName = document.getElementById('garageNameInput').value || "votre garage";
+            const resDiv = document.getElementById('emailResult');
+            const loader = document.getElementById('emailLoader');
+            const btnText = document.getElementById('emailBtnText');
+
+            // UI
+            resDiv.style.display = 'none'; loader.style.display = 'block'; btnText.style.display = 'none';
+
+            setTimeout(() => {
+                const email = `
+                <strong>Objet :</strong> Mise en place outil maintenance pour mes véhicules<br><br>
+                Bonjour l'équipe <strong>${garageName}</strong>,<br><br>
+                Je suis en train de moderniser la gestion de ma flotte avec le système <strong>DraCar</strong>.<br><br>
+                L'idée est simple : mes véhicules vont désormais vous envoyer automatiquement un email/WhatsApp lorsqu'une maintenance ou une panne est détectée (avec le code défaut et la pièce à prévoir).<br><br>
+                Cela nous permettra de planifier les RDV plus efficacement et d'éviter que mes camions soient bloqués pour rien.<br><br>
+                Pouvez-vous me confirmer l'adresse email ou le numéro mobile sur lequel vous souhaitez recevoir ces alertes ?<br><br>
+                Merci de votre partenariat !
+                `;
+
+                loader.style.display = 'none'; btnText.style.display = 'flex'; resDiv.innerHTML = email; resDiv.style.display = 'block';
+            }, 1200);
+        }
+    </script>
+</body>
+</html>
